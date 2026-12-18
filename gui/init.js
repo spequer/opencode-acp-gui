@@ -102,7 +102,8 @@ module.exports = plugin.defineWindow((ctx) => {
   async function rpc(method, input, directory) {
     const res = await Server.RpcAsync(RPC_ID, method, input || {}, directory ? { directory, timeout: 60 } : { timeout: 60 });
     if (!res.ok) throw new Error(res.error || res.text || `${method} failed (${res.status})`);
-    return res.json;
+    // The RPC route answers `{ output }`.
+    return res.json && typeof res.json === "object" && "output" in res.json ? res.json.output : res.json;
   }
 
   function isAgySession(sessionId) {
@@ -284,7 +285,7 @@ module.exports = plugin.defineWindow((ctx) => {
       key: "quota-refresh",
       text: "Refresh",
       size: "small",
-      variant: "ghost",
+      variant: "ghost-muted",
       loading: quota.loading || undefined,
       onPress: () => fetchQuota(true),
     });
@@ -330,7 +331,7 @@ module.exports = plugin.defineWindow((ctx) => {
     task.defer(() => fetchQuota(false));
     if (!state) {
       task.defer(() => fetchState(props.sessionId, props.directory));
-      return ui.col({ pad: 8, gap: 6, w: 320 }, [ui.text("Loading Antigravity ACP state...", { size: 12, color: "text-weaker" })]);
+      return ui.col({ pad: 8, gap: 6, w: "full" }, [ui.text("Loading Antigravity ACP state...", { size: 12, color: "text-weaker" })]);
     }
     const sid = props.sessionId;
     const dir = props.directory;
@@ -386,7 +387,7 @@ module.exports = plugin.defineWindow((ctx) => {
         }),
       ]),
     ];
-    return ui.col({ pad: 8, gap: 8, w: 340 }, sections);
+    return ui.col({ pad: 8, gap: 8, w: "full" }, sections);
   }
 
   pill = ctx.AddComposerPill({
