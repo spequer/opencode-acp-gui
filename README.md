@@ -26,7 +26,7 @@ That plugin ships its Desktop GUI as a legacy Electron `.cjs` bundle, which Open
 ## opencode-acp-provider (`acp-*/*` models: Claude Code, Codex, Grok, ...)
 
 Needs the `acp-provider` RPC, which is not in a published opencode-acp-provider release yet. It is proposed
-upstream in [armedi/opencode-acp-provider](https://github.com/armedi/opencode-acp-provider/pulls); until it lands,
+upstream in [armedi/opencode-acp-provider#5](https://github.com/armedi/opencode-acp-provider/pull/5); until it lands,
 install the provider from the `local` branch of the fork, which also carries image/PDF attachments, token usage
 reporting and session modes:
 
