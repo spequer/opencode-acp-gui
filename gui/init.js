@@ -1,14 +1,18 @@
 "use strict";
 /**
- * OpenCode 2.6 Psychoscript window half for opencode-antigravity-plugin. Its own GUI is a legacy Electron .cjs bundle
- * that 2.6 no longer loads; this talks to the same server-side RPC (`antigravity-acp`) to bring back the composer pill,
- * the controls popover and the palette commands.
+ * OpenCode 2.6 Psychoscript window half: a composer pill and popover for ACP agent sessions.
+ *
+ * - `antigravity-acp` sessions (opencode-antigravity-plugin): that plugin's GUI is a legacy Electron .cjs bundle 2.6
+ *   no longer loads, so this brings it back over the plugin's own `antigravity-acp` RPC.
+ * - `acp-*` sessions (opencode-acp-provider): status, context usage and mode switching over its `acp-provider` RPC.
  */
 const plugin = require("@opencode/plugin");
 const ui = require("@opencode/ui");
 
 const PROVIDER_ID = "antigravity-acp";
 const RPC_ID = "antigravity-acp";
+const ACP_PROVIDER_PREFIX = "acp-";
+const ACP_RPC_ID = "acp-provider";
 const RETRY_AFTER_FAILURE_MS = 10_000;
 const QUOTA_CACHE_MS = 90_000;
 const FALLBACK_POLL_SECONDS = 15;
@@ -99,21 +103,52 @@ module.exports = plugin.defineWindow((ctx) => {
 
   const redraw = () => pill && pill.Refresh();
 
-  async function rpc(method, input, directory) {
-    const res = await Server.RpcAsync(RPC_ID, method, input || {}, directory ? { directory, timeout: 60 } : { timeout: 60 });
+  async function rpc(method, input, directory, rpcId = RPC_ID) {
+    const res = await Server.RpcAsync(rpcId, method, input || {}, directory ? { directory, timeout: 60 } : { timeout: 60 });
     if (!res.ok) throw new Error(res.error || res.text || `${method} failed (${res.status})`);
     // The RPC route answers `{ output }`.
     return res.json && typeof res.json === "object" && "output" in res.json ? res.json.output : res.json;
   }
 
-  function isAgySession(sessionId) {
+  /** "agy" for opencode-antigravity-plugin, "acp" for opencode-acp-provider, else null. */
+  function sessionKind(sessionId) {
     const routed = Sessions.Routed();
+    let providerId;
     if (routed && routed.id === sessionId) {
       const model = Composer.Model();
-      if (model) return model.providerId === PROVIDER_ID;
+      if (model) providerId = model.providerId;
     }
-    const session = Sessions.Get(sessionId);
-    return !!session && session.providerId === PROVIDER_ID;
+    if (providerId === undefined) providerId = Sessions.Get(sessionId)?.providerId;
+    if (providerId === PROVIDER_ID) return "agy";
+    if (typeof providerId === "string" && providerId.startsWith(ACP_PROVIDER_PREFIX)) return "acp";
+    return null;
+  }
+  const isAgySession = (sessionId) => sessionKind(sessionId) === "agy";
+
+  const acpStates = new Map();
+  const acpLoading = new Set();
+  const acpFailedAt = new Map();
+
+  function applyAcpState(next) {
+    if (!next || typeof next.sessionID !== "string") return;
+    acpStates.set(next.sessionID, next);
+    acpFailedAt.delete(next.sessionID);
+    redraw();
+  }
+
+  async function fetchAcpState(sessionId, directory, force) {
+    if (!sessionId || acpLoading.has(sessionId)) return;
+    const failed = acpFailedAt.get(sessionId);
+    if (!force && failed && Date.now() - failed < RETRY_AFTER_FAILURE_MS) return;
+    acpLoading.add(sessionId);
+    try {
+      applyAcpState(await rpc("getState", { sessionID: sessionId }, directory, ACP_RPC_ID));
+    } catch (error) {
+      acpFailedAt.set(sessionId, Date.now());
+      console.warn("[opencode-acp-gui] acp-provider getState failed", String(error));
+    } finally {
+      acpLoading.delete(sessionId);
+    }
   }
 
   function applyState(next) {
@@ -132,7 +167,7 @@ module.exports = plugin.defineWindow((ctx) => {
       applyState(await rpc("getState", { sessionID: sessionId }, directory));
     } catch (error) {
       failedAt.set(sessionId, Date.now());
-      console.warn("[opencode-agy-gui] getState failed", String(error));
+      console.warn("[opencode-acp-gui] getState failed", String(error));
     } finally {
       loading.delete(sessionId);
     }
@@ -148,7 +183,7 @@ module.exports = plugin.defineWindow((ctx) => {
     try {
       applyState(await rpc("warmSession", { sessionID: sessionId }, directory));
     } catch (error) {
-      console.warn("[opencode-agy-gui] warmSession failed", String(error));
+      console.warn("[opencode-acp-gui] warmSession failed", String(error));
     }
   }
 
@@ -165,13 +200,13 @@ module.exports = plugin.defineWindow((ctx) => {
     redraw();
   }
 
-  async function act(name, sessionId, directory, method, input, done) {
+  async function act(name, sessionId, directory, method, input, done, rpcId = RPC_ID) {
     if (busyAction) return;
     busyAction = name;
     redraw();
     try {
-      const result = await rpc(method, input, directory);
-      if (result && typeof result.sessionID === "string") applyState(result);
+      const result = await rpc(method, input, directory, rpcId);
+      if (result && typeof result.sessionID === "string") (rpcId === ACP_RPC_ID ? applyAcpState : applyState)(result);
       if (done) done(result);
     } catch (error) {
       Toast.Error("Antigravity ACP", String(error && error.message ? error.message : error));
@@ -184,6 +219,9 @@ module.exports = plugin.defineWindow((ctx) => {
   Server.OnEvent(`rpc.${RPC_ID}.`).Connect((event) => {
     if (event && event.type === `rpc.${RPC_ID}.stateChanged`) applyState(event.data);
   });
+  Server.OnEvent(`rpc.${ACP_RPC_ID}.`).Connect((event) => {
+    if (event && event.type === `rpc.${ACP_RPC_ID}.stateChanged`) applyAcpState(event.data);
+  });
   Sessions.RoutedChanged.Connect(redraw);
   Sessions.Changed.Connect(redraw);
   Composer.FocusChanged.Connect(redraw);
@@ -193,7 +231,9 @@ module.exports = plugin.defineWindow((ctx) => {
     for (;;) {
       await task.wait(FALLBACK_POLL_SECONDS);
       const routed = Sessions.Routed();
-      if (routed && isAgySession(routed.id)) await fetchState(routed.id, routed.directory, true);
+      const kind = routed ? sessionKind(routed.id) : null;
+      if (kind === "agy") await fetchState(routed.id, routed.directory, true);
+      else if (kind === "acp") await fetchAcpState(routed.id, routed.directory, true);
     }
   });
 
@@ -390,11 +430,71 @@ module.exports = plugin.defineWindow((ctx) => {
     return ui.col({ pad: 8, gap: 8, w: "full" }, sections);
   }
 
+  const currentMode = (state) =>
+    state.modes?.availableModes.find((mode) => mode.id === state.modes.currentModeId);
+
+  function acpPillView(props) {
+    const state = acpStates.get(props.sessionId);
+    if (!state) {
+      task.defer(() => fetchAcpState(props.sessionId, props.directory));
+      return { label: "ACP", icon: "brain", title: "ACP agent" };
+    }
+    const contextUsage = state.context;
+    const ctxSegment = contextPillSegment(contextUsage);
+    const ctxTone = contextTone(contextUsage);
+    /** @type {Tone} */
+    const healthy = ctxTone === "critical" ? "danger" : ctxTone === "low" ? "warning" : "success";
+    const parts = [state.agent || "ACP"];
+    const mode = currentMode(state);
+    if (mode) parts.push(mode.name);
+    if (state.busy) parts.push("Running");
+    if (ctxSegment) parts.push(ctxSegment);
+    else if (!state.busy) parts.push(state.connected ? "Connected" : "Standby");
+    return {
+      label: parts.join(" · "),
+      icon: "brain",
+      tone: state.busy || state.connected ? healthy : undefined,
+      title: `${state.agent || "ACP agent"} (ACP)`,
+    };
+  }
+
+  function renderAcpMenu(props) {
+    const state = acpStates.get(props.sessionId);
+    if (!state) {
+      task.defer(() => fetchAcpState(props.sessionId, props.directory));
+      return ui.col({ pad: 8, gap: 6, w: "full" }, [ui.text("Loading ACP state...", { size: 12, color: "text-weaker" })]);
+    }
+    const sid = props.sessionId;
+    const status = state.busy ? "Running" : state.connected ? "Connected" : "Standby";
+    const modes = state.modes?.availableModes || [];
+    return ui.col({ pad: 8, gap: 8, w: "full" }, [
+      ui.row({ gap: 6, align: "center" }, [
+        ui.text(state.agent || "ACP agent", { size: 13, weight: "semibold", color: "text-strong" }),
+        ui.spacer(),
+        ui.text(status, { size: 12, color: "text-weak" }),
+      ]),
+      contextSection({ contextUsage: state.context }),
+      ui.divider(),
+      sectionTitle("Mode", state.server ? ui.text(`/${state.server}:mode`, { size: 11, color: "text-weaker", mono: true }) : null),
+      modes.length
+        ? choiceRow(
+          modes.map((mode) => ({ id: mode.id, label: mode.name, detail: mode.description })),
+          state.modes.currentModeId,
+          (mode) => act(`pick-${mode}`, sid, props.directory, "setMode", { sessionID: sid, mode }, undefined, ACP_RPC_ID),
+          !!busyAction,
+        )
+        : ui.text("This agent reports no session modes.", { size: 12, color: "text-weaker" }),
+    ]);
+  }
+
   pill = ctx.AddComposerPill({
     id: "acp",
     order: 50,
-    show: (props) => (isAgySession(props.sessionId) ? pillView(props) : null),
-    renderMenu,
+    show: (props) => {
+      const kind = sessionKind(props.sessionId);
+      return kind === "agy" ? pillView(props) : kind === "acp" ? acpPillView(props) : null;
+    },
+    renderMenu: (view, props) => (sessionKind(props.sessionId) === "acp" ? renderAcpMenu(props) : renderMenu(view, props)),
   });
 
   const routedAgySession = () => {
