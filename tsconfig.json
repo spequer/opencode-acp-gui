@@ -1,13 +1,13 @@
 {
-  "extends": "C:/Users/yt.chiu/work/opencode-ghost-complete/node_modules/@opencode/plugin/gui-experimental/tsconfig.json",
+  "extends": "./node_modules/@opencode/plugin/gui-experimental/tsconfig.json",
   "compilerOptions": {
     "checkJs": true,
     "skipLibCheck": true,
     "paths": {
-      "@opencode/plugin": ["C:/Users/yt.chiu/work/opencode-ghost-complete/node_modules/@opencode/plugin/gui-experimental/types/plugin.d.ts"],
-      "@opencode/ui": ["C:/Users/yt.chiu/work/opencode-ghost-complete/node_modules/@opencode/plugin/gui-experimental/types/ui.d.ts"]
+      "@opencode/plugin": ["./node_modules/@opencode/plugin/gui-experimental/types/plugin.d.ts"],
+      "@opencode/ui": ["./node_modules/@opencode/plugin/gui-experimental/types/ui.d.ts"]
     }
   },
-  "files": ["C:/Users/yt.chiu/work/opencode-ghost-complete/node_modules/@opencode/plugin/gui-experimental/opencode.d.ts"],
+  "files": ["./node_modules/@opencode/plugin/gui-experimental/opencode.d.ts"],
   "include": ["gui/**/*.js"]
 }

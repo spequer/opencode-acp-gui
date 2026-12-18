@@ -2,12 +2,24 @@
   "name": "opencode-acp-gui",
   "version": "0.2.0",
   "private": true,
-  "description": "OpenCode 2.6 Psychoscript composer pill and controls for ACP agents: opencode-antigravity-plugin and opencode-acp-provider",
+  "description": "OpenCode 2.6 Desktop composer pill and controls for ACP agent sessions: opencode-antigravity-plugin and opencode-acp-provider",
+  "keywords": ["opencode", "opencode-plugin", "acp", "antigravity", "gui"],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/spequer/opencode-acp-gui.git"
+  },
   "exports": {
     "./gui-experimental": "./gui/plugin.toml"
   },
   "files": [
     "gui/plugin.toml",
     "gui/init.js"
-  ]
+  ],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencode/plugin": "^2.6.3",
+    "typescript": "^5.8.0"
+  }
 }
