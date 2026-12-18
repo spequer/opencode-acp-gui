@@ -1,0 +1,7 @@
+id = "opencode-agy-gui"
+name = "Antigravity ACP GUI"
+version = "0.1.0"
+contract = "1.20"
+description = "ACP status pill and controls for opencode-antigravity-plugin on OpenCode 2.6 Desktop."
+entry = "init.js"
+capabilities = ["server-write"]

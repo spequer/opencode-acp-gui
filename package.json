@@ -1,0 +1,13 @@
+{
+  "name": "opencode-agy-gui",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OpenCode 2.6 Psychoscript GUI for opencode-antigravity-plugin: the ACP composer pill and its controls popover",
+  "exports": {
+    "./gui-experimental": "./gui/plugin.toml"
+  },
+  "files": [
+    "gui/plugin.toml",
+    "gui/init.js"
+  ]
+}
