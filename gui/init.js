@@ -293,13 +293,13 @@ module.exports = plugin.defineWindow((ctx) => {
     if (!result) {
       body.push(ui.text(quota.loading ? "Loading quota..." : "Quota not loaded", { size: 12, color: "text-weaker" }));
     } else if (!result.ok || !result.snapshot) {
-      body.push(ui.text(result.error || "Quota unavailable", { size: 12, color: "status-danger" }));
+      body.push(ui.text(result.error || "Quota unavailable", { size: 12, color: "status-danger", w: "full", truncate: true }));
     } else {
       const snapshot = result.snapshot;
       if (snapshot.planTier) body.push(ui.text(`Plan: ${snapshot.planTier}`, { size: 12, color: "text-weak" }));
       for (const group of snapshot.groups || []) {
         body.push(ui.text(group.name, { size: 12, weight: "medium", color: "text-base" }));
-        if (group.description) body.push(ui.text(group.description, { size: 11, color: "text-weaker" }));
+        if (group.description) body.push(ui.text(group.description, { size: 11, color: "text-weaker", w: "full", truncate: true }));
         for (const bucket of group.buckets || []) {
           const pct = bucket.remainingPercent;
           let value;
@@ -343,7 +343,7 @@ module.exports = plugin.defineWindow((ctx) => {
         ui.spacer(),
         ui.text(status, { size: 12, color: "text-weak" }),
       ]),
-      state.lastError ? ui.text(state.lastError, { size: 11, color: "status-danger", truncate: true }) : null,
+      state.lastError ? ui.text(state.lastError, { size: 11, color: "status-danger", w: "full", truncate: true }) : null,
       contextSection(state),
       ui.divider(),
       sectionTitle("Approval mode"),
