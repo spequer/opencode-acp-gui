@@ -1,22 +1,42 @@
 {
   "name": "opencode-acp-gui",
   "version": "0.2.0",
-  "private": true,
   "description": "OpenCode 2.6 Desktop composer pill and controls for ACP agent sessions: opencode-antigravity-plugin and opencode-acp-provider",
-  "keywords": ["opencode", "opencode-plugin", "acp", "antigravity", "gui"],
+  "license": "MIT",
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "opencode-desktop",
+    "acp",
+    "antigravity",
+    "gui"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/spequer/opencode-acp-gui.git"
+  },
+  "homepage": "https://github.com/spequer/opencode-acp-gui#readme",
+  "bugs": {
+    "url": "https://github.com/spequer/opencode-acp-gui/issues"
+  },
+  "engines": {
+    "node": ">=20.0.0"
   },
   "exports": {
     "./gui-experimental": "./gui/plugin.toml"
   },
   "files": [
     "gui/plugin.toml",
-    "gui/init.js"
+    "gui/init.js",
+    "LICENSE",
+    "README.md"
   ],
+  "peerDependencies": {
+    "@opencode/plugin": ">=2.6.3"
+  },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "prepublishOnly": "npm run typecheck"
   },
   "devDependencies": {
     "@opencode/plugin": "^2.6.3",

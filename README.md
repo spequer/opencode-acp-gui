@@ -3,6 +3,12 @@
 A composer status pill and controls popover for ACP agent sessions in OpenCode 2.6 Desktop. It is a Psychoscript
 GUI plugin (`gui/plugin.toml` + `gui/init.js`, no build step) and works with two ACP providers.
 
+## Quick install
+
+Paste this into OpenCode and let your agent set it up:
+
+> Add `{ "package": "opencode-acp-gui" }` to the `plugins` array in my global `~/.config/opencode/opencode.jsonc`, then confirm it loaded in `~/.local/share/opencode/log/opencode.log`.
+
 ## opencode-antigravity-plugin (`antigravity-acp/*` models)
 
 Works with the published [opencode-antigravity-plugin](https://github.com/AnotiaWang/opencode-antigravity-acp).
@@ -19,7 +25,7 @@ That plugin ships its Desktop GUI as a legacy Electron `.cjs` bundle, which Open
 ```jsonc
 "plugins": [
   { "package": "opencode-antigravity-plugin" },
-  { "package": "github:spequer/opencode-acp-gui" }
+  { "package": "opencode-acp-gui" }
 ]
 ```
 
@@ -33,7 +39,7 @@ reporting and session modes:
 ```jsonc
 "plugins": [
   { "package": "github:spequer/opencode-acp-provider#local", "options": { "reportUsage": true, "servers": [ /* ... */ ] } },
-  { "package": "github:spequer/opencode-acp-gui" }
+  { "package": "opencode-acp-gui" }
 ]
 ```
 
